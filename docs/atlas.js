@@ -1,6 +1,7 @@
 (() => {
   const root = document.getElementById('atlas');
   if (!root) return;
+  const hasProbe = root.hasAttribute("data-probe");
   const example = 'NGC3198';
   const signedSquare = v => v * Math.abs(v);
   const predictedSpeed = (row, ratio) => Math.sqrt(Math.max(0,
@@ -14,6 +15,7 @@
         </div>
         <canvas id="atlasPlot" class="plot" role="img" aria-label="Galaxy rotation curve" aria-describedby="atlasNumbers"></canvas>
         <p class="atlas-source">SPARC observations · <span id="atlasCount"></span></p>
+        ${hasProbe ? `<label class="atlas-probe"><span>Sample point</span><input id="atlasProbe" type="range" min="0" max="0" value="0" aria-describedby="atlasRadius"><output id="atlasProbeValue" for="atlasProbe"></output></label>` : ''}
       </div>
       <div class="atlas-console">
         <div class="atlas-controls">
@@ -34,7 +36,7 @@
         </div>
       </div>
       <div class="atlas-readout" id="atlasReadout" hidden>
-        <div class="atlas-result-intro"><span class="edition-label">Outermost point</span><span id="atlasRadius"></span></div>
+        <div class="atlas-result-intro"><span class="edition-label" id="atlasPointLabel">Outermost point</span><span id="atlasRadius"></span></div>
         <div class="atlas-values" aria-hidden="true">
           <div><span>Observed</span><strong id="atlasObserved"></strong></div>
           <div><span>Model</span><strong id="atlasModel"></strong></div>
@@ -57,7 +59,7 @@
   const sel = q('atlasSelect'), search = q('atlasSearch'), ml = q('atlasML');
   const status = q('atlasStatus'), canvas = q('atlasPlot'), results = q('atlasResults');
   const reset = q('atlasReset'), download = q('atlasDownload');
-  let galaxies = {}, csvUrl;
+  let galaxies = {}, csvUrl, activeGalaxy = '', sampleIndex = -1;
   const format = value => Number(value).toLocaleString('en-US', {maximumFractionDigits: 2});
 
   function draw(rows, ratio) {
@@ -86,6 +88,13 @@
     }
     c.fillText('Radius (kpc)', w / 2 - 35, h - 6);
     c.fillText('km/s', 5, 16);
+    if (hasProbe && rows[sampleIndex]) {
+      const x = X(rows[sampleIndex][0]);
+      c.strokeStyle = '#d2d8cf';
+      c.setLineDash([3, 5]);
+      c.beginPath(); c.moveTo(x, T); c.lineTo(x, B); c.stroke();
+      c.setLineDash([]);
+    }
     c.strokeStyle = '#edbd7d';
     c.lineWidth = 2;
     c.beginPath();
@@ -105,6 +114,13 @@
       c.stroke();
       c.beginPath(); c.arc(x, Y(row[1]), 3.1, 0, Math.PI * 2); c.fill();
     });
+    if (hasProbe && rows[sampleIndex]) {
+      const row = rows[sampleIndex];
+      c.strokeStyle = '#f1efe1';
+      c.lineWidth = 1.5;
+      c.beginPath(); c.arc(X(row[0]), Y(row[1]), 6.5, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.arc(X(row[0]), Y(predictedSpeed(row, ratio)), 5, 0, Math.PI * 2); c.stroke();
+    }
   }
 
   function render() {
@@ -117,7 +133,17 @@
     q('atlasObject').textContent = sel.value.replace(/^([A-Za-z]+)(?=\d)/, '$1 ');
     q('atlasCount').textContent = `${rows.length} points`;
     status.textContent = `${sel.value} · ${rows.length} observations`;
-    const last = rows.at(-1);
+    if (activeGalaxy !== sel.value || !rows[sampleIndex]) sampleIndex = rows.length - 1;
+    activeGalaxy = sel.value;
+    const last = rows[sampleIndex];
+    if (hasProbe) {
+      const probe = q('atlasProbe');
+      probe.max = rows.length - 1;
+      probe.value = sampleIndex;
+      probe.setAttribute('aria-valuetext', `${format(last[0])} kiloparsecs`);
+      q('atlasProbeValue').value = `${format(last[0])} kpc`;
+    }
+    q('atlasPointLabel').textContent = sampleIndex === rows.length - 1 ? 'Outermost point' : 'Selected point';
     const model = predictedSpeed(last, ratio);
     const gap = last[1] - model;
     q('atlasRadius').textContent = `${format(last[0])} kpc from center`;
@@ -146,7 +172,24 @@
   search.addEventListener('input', () => filter());
   sel.addEventListener('change', render);
   ml.addEventListener('input', render);
-  reset.addEventListener('click', () => {search.value = ''; ml.value = '.5'; filter(example);});
+  reset.addEventListener('click', () => {
+    search.value = ''; ml.value = '.5'; sampleIndex = -1; filter(example);
+  });
+  if (hasProbe) {
+    q('atlasProbe').addEventListener('input', event => {
+      sampleIndex = Number(event.target.value);
+      render();
+    });
+    canvas.addEventListener('click', event => {
+      const rows = galaxies[sel.value];
+      if (!rows?.length) return;
+      const box = canvas.getBoundingClientRect();
+      const radius = Math.max(0, Math.min(1, (event.clientX - box.left - 43) / Math.max(1, box.width - 63))) * rows.at(-1)[0];
+      sampleIndex = rows.reduce((best, row, i) =>
+        Math.abs(row[0] - radius) < Math.abs(rows[best][0] - radius) ? i : best, 0);
+      render();
+    });
+  }
   window.addEventListener('resize', () => {
     if (!results.hidden) draw(galaxies[sel.value], Number(ml.value));
   });

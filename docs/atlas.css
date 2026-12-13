@@ -69,3 +69,8 @@
  #atlas .atlas-catalog {order:3;grid-template-columns:repeat(2,minmax(0,1fr))}
  #atlas :is(.atlas-reset,#atlasStatus) {grid-column:1/-1}
 }
+#atlas .atlas-probe {display:grid;grid-template-columns:auto minmax(0,1fr) 8.4ch;align-items:center;gap:8px;border-top:1px solid var(--rule);padding:8px 0 0;margin-top:8px;color:#dbe2d7;font-size:.75rem}
+#atlas .atlas-probe input {width:100%;margin:0;min-width:0;height:24px;accent-color:var(--mint)}
+#atlas .atlas-probe output {color:var(--mint);font-family:ui-monospace,monospace;text-align:right}
+#atlas[data-probe] .plot {cursor:crosshair}
+@media(min-width:768px){#atlas .atlas-controls {grid-template-columns:minmax(0,1fr);align-items:start} #atlas .atlas-console {align-content:start}}
