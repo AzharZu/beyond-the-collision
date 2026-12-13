@@ -1,10 +1,160 @@
-(()=>{const root=document.getElementById('atlas');if(!root)return;
-const url='https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1';
-const source='https://astroweb.cwru.edu/SPARC/';
-root.innerHTML='<h2>Galaxy Atlas</h2><p>Explore real rotation curves from the SPARC archive. Observed velocities and uncertainties are shown alongside the Newtonian baryonic prediction at your chosen stellar mass-to-light ratio.</p><div class="atlas-controls"><label>Search galaxies<input id="atlasSearch" type="search" placeholder="Try NGC3198"></label><label>Galaxy<select id="atlasSelect"></select></label><label>Disk M/L <output id="atlasMLValue">0.50</output><input id="atlasML" type="range" min=".3" max=".8" step=".05" value=".5"></label></div><p id="atlasStatus" role="status">Loading observational archive…</p><canvas id="atlasPlot" class="plot" style="height:340px" aria-label="Observed and baryonic rotation curves"></canvas><p class="muted">Dots and error bars: observed circular velocities. Gold line: calculated baryonic prediction, not a fitted halo. Source: <a href="'+source+'">SPARC</a>. This explorer is separate from the illustrative galaxy animation.</p><p><a href="'+url+'">Download original archive</a></p>';
-const q=id=>document.getElementById(id), sel=q('atlasSelect'), search=q('atlasSearch'), ml=q('atlasML'), status=q('atlasStatus'), canvas=q('atlasPlot');let galaxies={};
-function render(){const rows=galaxies[sel.value];if(!rows)return;const [w,h]=size(canvas,canvas.getContext('2d')),c=canvas.getContext('2d'),m=+ml.value;q('atlasMLValue').value=m.toFixed(2);const L=48,R=w-20,T=32,B=h-40,xmax=Math.max(...rows.map(a=>a[0])),ymax=Math.max(10,...rows.map(a=>a[1]+a[2]),...rows.map(a=>Math.sqrt(Math.max(0,a[3]*Math.abs(a[3])+m*a[4]*Math.abs(a[4])+1.4*m*a[5]*Math.abs(a[5])))))*1.15;const X=r=>L+(R-L)*r/xmax,Y=v=>B-(B-T)*v/ymax;c.clearRect(0,0,w,h);c.font='12px system-ui';for(let i=0;i<=4;i++){let y=Y(ymax*i/4);c.strokeStyle='#34334d';c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke();c.fillStyle='#b4b4ce';c.fillText((ymax*i/4).toFixed(0),5,y+4);c.fillText((xmax*i/4).toFixed(1),X(xmax*i/4)-9,B+18)}c.fillText('Radius (kpc)',w/2-35,h-5);c.fillText('km/s',5,15);c.strokeStyle='#e0ab70';c.lineWidth=2;c.beginPath();rows.forEach((a,i)=>{let v=Math.sqrt(Math.max(0,a[3]*Math.abs(a[3])+m*a[4]*Math.abs(a[4])+1.4*m*a[5]*Math.abs(a[5])));i?c.lineTo(X(a[0]),Y(v)):c.moveTo(X(a[0]),Y(v))});c.stroke();for(const a of rows){let x=X(a[0]),y=Y(a[1]);c.strokeStyle='#85e7df';c.lineWidth=1;c.beginPath();c.moveTo(x,Y(Math.max(0,a[1]-a[2])));c.lineTo(x,Y(a[1]+a[2]));c.stroke();c.fillStyle='#85e7df';c.beginPath();c.arc(x,y,3,0,Math.PI*2);c.fill()}status.textContent=sel.value+' · '+rows.length+' observations';}
-function filter(){let old=sel.value;let names=Object.keys(galaxies).filter(n=>n.toLowerCase().includes(search.value.toLowerCase())).sort();sel.replaceChildren(...names.map(n=>new Option(n,n)));if(names.includes(old))sel.value=old;if(names.length)render();else{status.textContent='No matching galaxies';canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height)}}
-search.oninput=filter;sel.onchange=render;ml.oninput=render;window.addEventListener('resize',render);
-fetch('sparc-data.json').then(r=>{if(!r.ok)throw Error('Archive not published yet');return r.json()}).then(data=>{galaxies=data;filter()}).catch(()=>{status.textContent='Observational catalog is not available yet. The original archive is linked below.';sel.disabled=true;search.disabled=true;ml.disabled=true});
+(() => {
+  const root = document.getElementById('atlas');
+  if (!root) return;
+  const example = 'NGC3198';
+  const signedSquare = v => v * Math.abs(v);
+  const predictedSpeed = (row, ratio) => Math.sqrt(Math.max(0,
+    signedSquare(row[3]) + ratio * signedSquare(row[4]) + 1.4 * ratio * signedSquare(row[5])));
+  root.innerHTML = `
+    <p class="atlas-lead">Start with NGC 3198. Change the stellar mass-to-light ratio and see how much the model moves compared with one of the outermost measurements.</p>
+    <div class="atlas-controls">
+      <label>Search galaxies<input id="atlasSearch" type="search" placeholder="e.g. NGC2403" disabled></label>
+      <label>Galaxy<select id="atlasSelect" disabled></select></label>
+      <label>Disk mass-to-light ratio <output id="atlasMLValue" for="atlasML">0.50</output>
+        <input id="atlasML" type="range" min=".3" max=".8" step=".05" value=".5" disabled></label>
+    </div>
+    <div class="atlas-actions">
+      <p id="atlasStatus" role="status">Loading observational catalog…</p>
+      <button type="button" class="atlas-reset" id="atlasReset" disabled>Reset to NGC 3198</button>
+    </div>
+    <div id="atlasResults" hidden>
+      <div class="atlas-key"><span>Observed speed ± measurement error</span><span>Baryons-only model</span></div>
+      <canvas id="atlasPlot" class="plot" role="img" aria-label="Galaxy rotation curve" aria-describedby="atlasNumbers"></canvas>
+      <div class="atlas-readout">
+        <span id="atlasRadius"></span>
+        <strong id="atlasGap"></strong>
+        <p id="atlasNumbers"></p>
+        <a class="atlas-download" id="atlasDownload" href="#">Download these points as CSV</a>
+      </div>
+    </div>
+    <details class="atlas-trial">
+      <summary>What does this comparison tell us?</summary>
+      <p>The baseline adds the Newtonian contributions of gas, the stellar disk and the bulge in squared speed, keeping the signs of the tabulated contributions. The bulge ratio is fixed at 1.4× the disk ratio. A negative squared prediction is clipped to zero.</p>
+      <p>The error bars describe the measured velocities, not uncertainty in the model. A mismatch at one radius does not establish the cause or prove dark matter. This is not a halo fit, a significance test or a claim about all galaxies.</p>
+    </details>
+    <p class="muted">Source: <a href="https://astroweb.cwru.edu/SPARC/">SPARC</a> ·
+      <a href="https://doi.org/10.3847/0004-6256/152/6/157">Lelli, McGaugh &amp; Schombert (2016)</a> ·
+      <a href="https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1">Original archive</a></p>`;
+
+  const q = id => document.getElementById(id);
+  const sel = q('atlasSelect'), search = q('atlasSearch'), ml = q('atlasML');
+  const status = q('atlasStatus'), canvas = q('atlasPlot'), results = q('atlasResults');
+  const reset = q('atlasReset'), download = q('atlasDownload');
+  let galaxies = {}, csvUrl;
+  const format = value => Number(value).toLocaleString('en-US', {maximumFractionDigits: 2});
+
+  function draw(rows, ratio) {
+    const c = canvas.getContext('2d');
+    if (!c) return;
+    const [w, h] = size(canvas, c);
+    if (w < 100 || !h) return;
+    const L = 48, R = w - 20, T = 30, B = h - 46;
+    const xmax = rows.at(-1)[0];
+    const ymax = Math.ceil(Math.max(10, ...rows.map(row =>
+      Math.max(row[1] + row[2], predictedSpeed(row, ratio)))) / 25) * 25;
+    const X = r => L + (R - L) * r / xmax;
+    const Y = v => B - (B - T) * v / ymax;
+    c.clearRect(0, 0, w, h);
+    c.font = '12px system-ui';
+    c.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = Y(ymax * i / 4);
+      c.strokeStyle = '#343c4b';
+      c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke();
+      c.fillStyle = '#c6c9cf';
+      c.fillText((ymax * i / 4).toFixed(0), 5, y + 4);
+      c.textAlign = 'center';
+      c.fillText((xmax * i / 4).toFixed(1), X(xmax * i / 4), B + 18);
+      c.textAlign = 'start';
+    }
+    c.fillText('Radius (kpc)', w / 2 - 35, h - 6);
+    c.fillText('km/s', 5, 16);
+    c.strokeStyle = '#e6bf86';
+    c.lineWidth = 2;
+    c.beginPath();
+    rows.forEach((row, i) => {
+      const x = X(row[0]), y = Y(predictedSpeed(row, ratio));
+      if (i) c.lineTo(x, y); else c.moveTo(x, y);
+    });
+    c.stroke();
+    c.strokeStyle = '#85e7df';
+    c.fillStyle = '#85e7df';
+    c.lineWidth = 1;
+    rows.forEach(row => {
+      const x = X(row[0]);
+      c.beginPath();
+      c.moveTo(x, Y(Math.max(0, row[1] - row[2])));
+      c.lineTo(x, Y(row[1] + row[2]));
+      c.stroke();
+      c.beginPath(); c.arc(x, Y(row[1]), 2.8, 0, Math.PI * 2); c.fill();
+    });
+  }
+
+  function render() {
+    const rows = galaxies[sel.value];
+    if (!rows) return;
+    const ratio = Number(ml.value);
+    q('atlasMLValue').value = ratio.toFixed(2);
+    results.hidden = false;
+    status.textContent = `${sel.value} · ${rows.length} observations`;
+    const last = rows.at(-1);
+    const model = predictedSpeed(last, ratio);
+    const gap = last[1] - model;
+    q('atlasRadius').textContent = `Outermost measured point · ${format(last[0])} kpc`;
+    q('atlasGap').textContent = Math.abs(gap) < .005 ? 'Same speed to 2 decimal places' :
+      `${format(Math.abs(gap))} km/s ${gap > 0 ? 'faster' : 'slower'} than the model`;
+    q('atlasNumbers').textContent = `Observed: ${format(last[1])} ± ${format(last[2])} km/s. Baryons-only prediction: ${format(model)} km/s.`;
+    draw(rows, ratio);
+  }
+
+  function filter(preferred = sel.value) {
+    const query = search.value.trim().toLowerCase().replace(/\s+/g, '');
+    const names = Object.keys(galaxies).filter(n => n.toLowerCase().includes(query)).sort();
+    sel.replaceChildren(...names.map(n => new Option(n, n)));
+    sel.disabled = ml.disabled = !names.length;
+    if (names.includes(preferred)) sel.value = preferred;
+    if (names.length) render();
+    else {
+      results.hidden = true;
+      status.textContent = 'No matching galaxies';
+    }
+  }
+
+  search.addEventListener('input', () => filter());
+  sel.addEventListener('change', render);
+  ml.addEventListener('input', render);
+  reset.addEventListener('click', () => {search.value = ''; ml.value = '.5'; filter(example);});
+  window.addEventListener('resize', () => {
+    if (!results.hidden) draw(galaxies[sel.value], Number(ml.value));
+  });
+  download.addEventListener('click', event => {
+    const rows = galaxies[sel.value], ratio = Number(ml.value);
+    if (!rows) { event.preventDefault(); return; }
+    if (csvUrl) URL.revokeObjectURL(csvUrl);
+    const columns = 'radius_kpc,observed_km_s,observed_error_km_s,gas_km_s,disk_km_s,bulge_km_s,disk_ml,bulge_ml,baryons_predicted_km_s';
+    const csv = [columns, ...rows.map(row => [
+      ...row, ratio.toFixed(2), (1.4 * ratio).toFixed(2), predictedSpeed(row, ratio).toFixed(4)
+    ].join(','))].join('\r\n') + '\r\n';
+    csvUrl = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
+    download.href = csvUrl;
+    download.download = `SPARC-${sel.value}.csv`;
+  });
+  fetch('sparc-data.json').then(response => {
+    if (!response.ok) throw Error('Cannot load catalog');
+    return response.json();
+  }).then(data => {
+    galaxies = Object.fromEntries(Object.entries(data).flatMap(([name, rows]) => {
+      const valid = Array.isArray(rows) ? rows
+        .filter(row => Array.isArray(row) && row.length === 6 && row.every(Number.isFinite)
+          && row[0] > 0 && row[1] >= 0 && row[2] >= 0)
+        .sort((a, b) => a[0] - b[0]) : [];
+      return valid.length ? [[name, valid]] : [];
+    }));
+    if (!Object.keys(galaxies).length) throw Error('Empty catalog');
+    search.disabled = reset.disabled = false;
+    const requested = new URLSearchParams(location.search).get('galaxy');
+    filter(Object.hasOwn(galaxies, requested) ? requested : example);
+  }).catch(() => {
+    status.textContent = 'Could not load the catalog. Reload to try again, or open the original archive below.';
+  });
 })();
