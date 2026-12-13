@@ -1,0 +1,70 @@
+/* Observatory edition. The warm paper tones come from the Andromeda plate. */
+body.home-page, body.atlas-page {
+  --night:#101311; --plate:#171d19; --paper:#f3ecdb; --faint:#afb6ac;
+  --rule:#323b33; --mint:#a9ddc4; --brass:#edbd7d;
+  color:var(--paper);background:var(--night);font-family:system-ui,sans-serif;
+}
+body.home-page main,body.atlas-page main {width:min(1280px,calc(100% - 72px));max-width:none;margin:auto;padding:0}
+.home-page .topnav,.atlas-page .topnav {border-color:var(--rule);min-height:68px}
+.home-page .brand,.atlas-page .brand {font-family:system-ui,sans-serif;color:var(--paper);font-weight:650}
+.home-page .navlinks a,.atlas-page .navlinks a {color:#cbd0c5}
+.home-page .nav-toggle,.atlas-page .nav-toggle {background:var(--night);border-color:var(--rule);color:var(--paper)}
+body .edition-label {font:650 .7rem/1.35 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mint);margin:0}
+.home-page header#home {position:relative;isolation:isolate;display:grid;grid-template-columns:1fr;align-content:center;min-height:clamp(465px,52vw,640px);gap:0;margin:22px 0 56px;padding:clamp(24px,6vw,82px);overflow:hidden;border:1px solid var(--rule);background:#191d1a}
+.home-page #home .hero-art {position:absolute;z-index:-1;inset:0;aspect-ratio:auto;background:#232620;overflow:hidden;pointer-events:auto}
+.home-page #home .hero-art img {position:absolute;inset:0;width:100%;height:100%;object-position:65% 46%;filter:saturate(.85);animation:none}
+.home-page #home .hero-art::after {display:block;pointer-events:none;background:linear-gradient(90deg,#101311fa 0%,#101311ee 17%,#10131185 51%,transparent 83%),linear-gradient(0deg,#101311d6,transparent 30%)}
+.home-page #home .photo-credit {z-index:1;left:20px;right:auto;bottom:12px;font-size:11px;color:#e0ded2}
+.home-page #home .hero-copy {max-width:660px;align-self:center;z-index:0;pointer-events:none}
+.home-page #home .hero-copy a,.home-page #home .hero-copy button {pointer-events:auto}
+.home-page #home h1 {font:400 clamp(58px,8vw,118px)/.88 Georgia,'Times New Roman',serif;letter-spacing:-.065em;color:var(--paper);margin:18px 0 23px}
+.home-page #home .cover-description {font-size:clamp(15px,1.5vw,18px);color:#dfded2;max-width:36ch;margin:0}
+.home-page #home .hero-actions {margin-top:24px;gap:12px 20px;align-items:center}
+.home-page #home .cta:not(.secondary) {background:var(--paper);color:#1d231b;border-color:var(--paper);border-radius:2px;padding:11px 14px;display:inline-flex;align-items:center;gap:12px;font-weight:650}
+.home-page #home .cta.secondary,.home-page #home .tour-start {border:0;background:transparent;padding:8px 0;border-radius:0;color:var(--paper);font-size:14px}
+.home-page #home .cta.secondary:hover,.home-page #home .tour-start:hover {text-decoration:underline;text-underline-offset:4px}
+.home-page #home .mascot {right:20px;bottom:16px}
+.home-page #home .mascot svg {width:clamp(60px,7vw,105px)}
+.home-page #home .mascot span {border-radius:2px;padding:1px 6px;background:#151a15;color:var(--paper);font:600 .65rem/1.5 ui-monospace,monospace}
+.home-page #explore .home-title {font:400 clamp(36px,5vw,58px)/1 Georgia,serif;color:var(--paper);letter-spacing:-.045em;border-bottom:1px solid var(--rule);padding:0 0 17px}
+.home-page #explore .home-grid {gap:20px;row-gap:26px}
+.home-page #explore .exhibit {color:var(--paper);border-color:var(--rule)}
+.home-page #explore .exhibit-copy h2 {font:400 clamp(22px,2.7vw,34px)/1.04 Georgia,serif;color:var(--paper)}
+.home-page #explore .exhibit-copy p {color:var(--faint);margin:0 0 6px}
+.home-page #explore .exhibit .go {color:var(--mint);font-weight:600}
+.home-page #explore .exhibit-art {border:1px solid var(--rule);border-radius:0;background:#191e1a}
+.home-page a:focus-visible,.home-page button:focus-visible,.atlas-page :is(a,button,select,input,summary):focus-visible {outline:2px solid var(--mint);outline-offset:4px}
+@media (max-width:767px) {
+ body.home-page main,body.atlas-page main {width:calc(100% - 32px)}
+ .home-page header#home {min-height:500px;margin-top:12px;margin-bottom:37px;padding:155px 17px 48px;align-content:end}
+ .home-page #home .hero-art img {object-position:63% top;height:75%}
+ .home-page #home .hero-art::after {background:linear-gradient(0deg,#141814 12%,#141814 27%,#141814bc 51%,transparent 90%)}
+ .home-page #home h1 {font-size:clamp(49px,12.4vw,74px);margin:10px 0 14px}
+ .home-page #home .hero-actions {margin-top:15px;gap:5px 15px}
+ .home-page #home .cta:not(.secondary) {width:max-content;max-width:100%}
+ .home-page #home .mascot {right:8px;top:10px;bottom:auto}
+ .home-page #home .photo-credit {left:17px;bottom:9px;right:13px;font-size:9px;line-height:1.25}
+ .home-page #explore .home-grid {gap:0}
+ .home-page #explore .exhibit {display:grid;grid-template-columns:minmax(88px,29%) 1fr;align-items:center;gap:13px;padding:13px 0}
+ .home-page #explore .exhibit-art {aspect-ratio:1;min-height:0}
+ .home-page #explore .exhibit-copy {padding:0}
+ .home-page #explore .exhibit-copy p {font-size:13px;line-height:1.34}
+}
+.home-page #home .hero-art {grid-area:auto;order:0}
+.home-page #home .edition-label {font:650 .68rem/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--mint);letter-spacing:.11em;margin:0;white-space:nowrap}
+.home-page #home .cta span {margin-inline-start:.35em}
+body.observatory-lab {
+ --night:#101311;--plate:#171d19;--paper:#f3ecdb;--faint:#afb6ac;--rule:#323b33;--mint:#a9ddc4;
+ --ink:var(--paper);--muted:var(--faint);--edge:var(--rule);--accent:var(--mint);
+ color:var(--paper);background:var(--night);font-family:system-ui,sans-serif;
+}
+.observatory-lab main {width:min(1280px,calc(100% - 72px));max-width:none;margin:auto;padding:0}
+.observatory-lab .topnav {border-color:var(--rule);min-height:68px}
+.observatory-lab .brand {font-family:system-ui,sans-serif;color:var(--paper);font-weight:650}
+.observatory-lab .navlinks a {color:#cbd0c5}
+.observatory-lab .page-intro h1 {font:400 clamp(43px,6.5vw,86px)/.96 Georgia,serif;letter-spacing:-.055em}
+.observatory-lab .page-intro .back,.observatory-lab .panel a {color:var(--mint)}
+.observatory-lab .panel {background:var(--plate);border-color:var(--rule);border-radius:2px}
+.observatory-lab .panel h2 {font:400 clamp(28px,4vw,42px)/1.05 Georgia,serif;letter-spacing:-.04em}
+.observatory-lab :is(a,button,select,input,summary):focus-visible {outline:2px solid var(--mint);outline-offset:4px}
+@media(max-width:767px) {.observatory-lab main {width:calc(100% - 32px)}}
