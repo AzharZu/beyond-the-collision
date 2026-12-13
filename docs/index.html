@@ -2,52 +2,66 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Universe Lab | Rotation Curves</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Follow a real galaxy’s rotation curve from the center to the edge. An interactive exhibit based on SPARC observations.">
+  <title>Too fast at the edge | Universe Lab</title>
   <link rel="icon" type="image/svg+xml" href="mark.svg">
-  <link rel="stylesheet" href="design.css?v=8">
-  <link rel="stylesheet" href="pages.css?v=10">
-  <link rel="stylesheet" href="atlas.css?v=4">
-  <link rel="stylesheet" href="workbench.css?v=1">
+  <link rel="stylesheet" href="exhibit.css?v=1">
 </head>
-<body class="workbench">
-  <a class="skip" href="#instrument">Skip to experiment</a>
-  <main id="workbench">
-    <header class="bench-mast">
-      <a class="lab-mark" href="index.html"><img src="mark.svg" width="32" height="32" alt="">Universe Lab</a>
-      <span class="mast-note">Computational astronomy &amp; physics</span>
-      <button id="startTour" class="nova-switch" type="button"><span aria-hidden="true">◉</span> Nova guide</button>
-    </header>
-    <div class="bench-layout">
-      <nav class="instrument-index" id="explore" aria-label="Instruments">
-        <h2>Instruments</h2>
-        <a aria-current="page" href="index.html"><span>01</span> Rotation curves</a>
-        <a href="galaxies.html"><span>02</span> Galaxy simulator</a>
-        <a href="particles.html"><span>03</span> Particle detector</a>
-        <a href="cosmos.html"><span>04</span> Orbits &amp; gravity</a>
-        <a href="research.html"><span>05</span> Research notes</a>
-        <p class="index-note">Universe Lab<br>Azhar Zulkharnay</p>
-      </nav>
-      <section class="instrument" id="instrument" aria-labelledby="instrument-title">
-        <div class="instrument-heading">
-          <div class="instrument-meta"><span>Instrument 01</span><span>SPARC data</span></div>
-          <h1 id="instrument-title">Rotation curves</h1>
-          <p>Pick a point on a galaxy’s curve. Compare its observed speed with the prediction from visible matter alone.</p>
+<body>
+  <a class="skip" href="#experiment">Skip to the exhibit</a>
+  <header class="mast">
+    <a class="brand" href="index.html"><img src="mark.svg" alt="" width="28" height="28">Universe Lab</a>
+    <a class="mast-link" href="research.html">Research notes <span aria-hidden="true">→</span></a>
+  </header>
+  <main id="experiment">
+    <article class="exhibit">
+      <div class="intro">
+        <p class="eyebrow"><span class="signal" aria-hidden="true"></span> NGC 3198 <span class="separator" aria-hidden="true">/</span> Spiral galaxy</p>
+        <h1>Why does the edge <em>spin so fast?</em></h1>
+        <p class="instruction">Drag out from the center. Follow what astronomers measured, and what visible matter alone predicts.</p>
+      </div>
+
+      <figure id="visual" class="visual">
+        <div class="lens">
+          <canvas id="disk" width="640" height="640" aria-hidden="true"></canvas>
+          <canvas id="probe" width="640" height="640" aria-hidden="true"></canvas>
+          <span class="plate-name" aria-hidden="true">FIELD VIEW <span>3198</span></span>
+          <span class="radius-tag"><output id="floatingRadius">—</output> kpc</span>
         </div>
-        <section class="panel" id="atlas" data-probe aria-label="Rotation curve experiment"><noscript>Enable JavaScript to use the instrument, or <a href="https://astroweb.cwru.edu/SPARC/">open the source data at SPARC</a>.</noscript></section>
+        <figcaption><span>Galaxy schematic, not a photograph</span><span><a href="https://astroweb.cwru.edu/SPARC/">SPARC</a> measurements</span></figcaption>
+        <label class="radius-input" for="radius">
+          <span>Distance from center</span>
+          <input id="radius" type="range" min="0" max="1" value="0" disabled>
+          <output id="radiusValue" for="radius">— kpc</output>
+        </label>
+      </figure>
+
+      <section class="readout" aria-label="Speed comparison">
+        <dl class="numbers">
+          <div class="measured"><dt><span aria-hidden="true"></span> Measured</dt><dd><output id="observed">—</output><small> km/s</small></dd></div>
+          <div class="modeled"><dt><span aria-hidden="true"></span> Visible-matter model</dt><dd><output id="modeled">—</output><small> km/s</small></dd></div>
+        </dl>
+        <p class="delta" id="delta">Loading the measured rotation curve…</p>
+        <p id="edgeNote" class="edge-note" hidden>At the last measured point, the galaxy is rotating more than twice as fast as this model predicts. One galaxy alone doesn’t tell us what causes the gap.</p>
+        <div class="more">
+          <a id="openData" href="atlas.html?galaxy=NGC3198">Open the data <span aria-hidden="true">→</span></a>
+          <a href="research.html">What the model assumes</a>
+        </div>
+        <p id="status" class="visually-hidden" role="status"></p>
+        <noscript><p>Enable JavaScript to move the probe, or <a href="https://astroweb.cwru.edu/SPARC/">explore the source data</a>.</p></noscript>
       </section>
-    </div>
-    <footer class="bench-footer">AI-assisted educational research. Not affiliated with CERN. <a href="research.html">Methods and sources</a></footer>
+    </article>
+    <nav id="explore" class="side-paths" aria-label="More to explore">
+      <a href="galaxies.html">Galaxy simulator</a>
+      <a href="particles.html">Particle physics</a>
+      <a href="cosmos.html">Orbits &amp; gravity</a>
+      <button id="startTour" type="button">Tour with Nova</button>
+    </nav>
   </main>
+  <footer>An educational project by Azhar Zulkharnay, built with AI assistance. Not affiliated with CERN.</footer>
   <dialog id="tour" aria-labelledby="tourTitle"><button id="tourClose" class="tour-close" aria-label="Close tour">×</button><div class="tour-progress" id="tourProgress"></div><h2 id="tourTitle"></h2><p id="tourText"></p><div class="tour-actions"><button id="tourBack">Back</button><a id="tourVisit" class="cta" href="galaxies.html">Explore</a><button id="tourNext">Next →</button></div><button id="tourSkip" class="tour-skip">Skip tour</button></dialog>
-  <script>
-    function size(el,ct) {
-      const w=el.clientWidth,h=el.clientHeight,d=Math.min(devicePixelRatio||1,2);
-      if(el.width!==Math.round(w*d)||el.height!==Math.round(h*d)){el.width=Math.round(w*d);el.height=Math.round(h*d)}
-      ct.setTransform(d,0,0,d,0,0);return [w,h];
-    }
-  </script>
   <script src="tour.js?v=2" defer></script>
-  <script src="atlas.js?v=4" defer></script>
+  <script src="exhibit.js?v=1" defer></script>
 </body>
 </html>

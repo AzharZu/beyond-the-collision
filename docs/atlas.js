@@ -218,8 +218,15 @@
     }));
     if (!Object.keys(galaxies).length) throw Error('Empty catalog');
     search.disabled = reset.disabled = false;
-    const requested = new URLSearchParams(location.search).get('galaxy');
+    const params = new URLSearchParams(location.search);
+    const requested = params.get('galaxy');
     filter(Object.hasOwn(galaxies, requested) ? requested : example);
+    const selectedRadius = Number(params.get('radius'));
+    if (hasProbe && params.has('radius') && Number.isFinite(selectedRadius)) {
+      const rows = galaxies[sel.value];
+      const exact = rows?.findIndex(row => row[0] === selectedRadius) ?? -1;
+      if (exact >= 0) { sampleIndex = exact; render(); }
+    }
   }).catch(() => {
     status.textContent = 'Could not load the catalog. Reload to try again, or open the original archive below.';
   });
