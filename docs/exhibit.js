@@ -4,9 +4,14 @@
   const sourceName = 'NGC3198';
   const squareWithSign = n => n * Math.abs(n);
   const model = r => Math.sqrt(Math.max(0, squareWithSign(r[3]) + .5 * squareWithSign(r[4]) + .7 * squareWithSign(r[5])));
-  const fmt = (n, decimals = 1) => new Intl.NumberFormat('en', {maximumFractionDigits:decimals}).format(n);
+  const fmt = (n, decimals = 1) => {
+    if (!formatter.has(decimals)) formatter.set(decimals,new Intl.NumberFormat('en',{maximumFractionDigits:decimals}));
+    return formatter.get(decimals).format(n);
+  };
   const bg = disk.getContext('2d'), fg = probe.getContext('2d');
-  let points = [], picked = 0, metrics, galaxyImage, activeId = null;
+  const edgeJump = by('edgeJump'), visual = by('visual');
+  let points = [], picked = 0, metrics, galaxyImage, activeId = null, bearing = 0, scale = 200;
+  const formatter = new Map();
   const fit = canvas => {
     const rect = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1,2);
     canvas.width = Math.max(1,Math.round(rect.width*dpr));
@@ -88,15 +93,17 @@
     if (!points.length) return;
     const pos=points[picked][0]/points.at(-1)[0];
     const ring=Math.max(5,pos*g.r);
-    fg.strokeStyle='#ffe5d9dc';
+    const atEdge=picked===points.length-1;
+    fg.strokeStyle=atEdge?'#ffa98f':'#ffe5d9dc';
     fg.lineWidth=1.3;
     fg.beginPath();fg.arc(g.x,g.y,ring,0,Math.PI*2);fg.stroke();
     fg.strokeStyle='#f8c4ad7f';fg.lineWidth=1;
     fg.setLineDash([2,4]);
-    fg.beginPath();fg.moveTo(g.x,g.y);fg.lineTo(g.x+g.r+6,g.y);fg.stroke();
+    const dx=Math.cos(bearing),dy=Math.sin(bearing);
+    fg.beginPath();fg.moveTo(g.x,g.y);fg.lineTo(g.x+dx*(g.r+6),g.y+dy*(g.r+6));fg.stroke();
     fg.setLineDash([]);
     fg.fillStyle='#ffb299';
-    fg.beginPath();fg.arc(g.x+ring,g.y,3.8,0,Math.PI*2);fg.fill();
+    fg.beginPath();fg.arc(g.x+dx*ring,g.y+dy*ring,atEdge?5:3.8,0,Math.PI*2);fg.fill();
   }
   function set(index,announce=false) {
     if (!points.length) return;
@@ -111,7 +118,14 @@
     const rounded=fmt(Math.abs(gap));
     by('delta').textContent = Math.abs(gap)<.05 ? 'Measured and modeled speeds are almost equal here.' :
       `Measured speed is ${rounded} km/s ${gap>0?'higher':'lower'} here.`;
-    edges.hidden = picked !== points.length-1 || row[1] <= prediction*2;
+    const atEdge=picked === points.length-1;
+    by('measuredBar').style.width = `${100*row[1]/scale}%`;
+    by('modeledBar').style.width = `${100*prediction/scale}%`;
+    visual.classList.toggle('reached-edge',atEdge);
+    edgeJump.firstChild.nodeValue = atEdge ? 'Back to inner point ' : 'Jump to outermost point ';
+    edgeJump.lastElementChild.textContent = atEdge ? '←' : '→';
+    edges.hidden = !atEdge || !(prediction > 0 && row[1] > prediction*2);
+    if (!edges.hidden) by('edgeFactor').textContent = `${fmt(row[1]/prediction)}× the predicted speed`;
     by('openData').href = `atlas.html?galaxy=${sourceName}&radius=${row[0]}`;
     drawProbe();
     if(announce) by('status').textContent = range.getAttribute('aria-valuetext');
@@ -119,7 +133,9 @@
   function samplePointer(event,announce) {
     if (!points.length || !metrics) return;
     const rect=probe.getBoundingClientRect(), x=event.clientX-rect.left, y=event.clientY-rect.top;
-    const position=Math.min(1,Math.hypot(x-metrics.x,y-metrics.y)/metrics.r)*points.at(-1)[0];
+    const dx=x-metrics.x, dy=y-metrics.y, distance=Math.hypot(dx,dy);
+    if (distance > 3) bearing=Math.atan2(dy,dx);
+    const position=Math.min(1,distance/metrics.r)*points.at(-1)[0];
     const i=points.reduce((best,row,j)=>Math.abs(row[0]-position)<Math.abs(points[best][0]-position)?j:best,0);
     set(i,announce);
   }
@@ -133,6 +149,7 @@
   probe.addEventListener('pointerup',e=>{ if(e.pointerId===activeId) {samplePointer(e,true);activeId=null;} });
   for(const event of ['pointercancel','lostpointercapture']) probe.addEventListener(event,e=>{if(e.pointerId===activeId)activeId=null;});
   range.addEventListener('input',()=>set(Number(range.value)));
+  edgeJump.addEventListener('click',()=>{bearing=0;set(picked===points.length-1?0:points.length-1,true);});
   drawDisk();
   if (typeof ResizeObserver==='function') new ResizeObserver(drawDisk).observe(probe.parentElement);
   else window.addEventListener('resize',drawDisk);
@@ -143,7 +160,8 @@
   }).then(data=>{
     points=(data[sourceName]||[]).filter(r=> Array.isArray(r) && r.length===6 && r.every(Number.isFinite) && r[0]>0 && r[1]>=0 && r[2]>=0).sort((a,b)=>a[0]-b[0]);
     if(!points.length) throw new Error('Missing galaxy');
-    range.max=points.length-1; range.disabled=false;
+    scale=Math.max(25,25*Math.ceil(Math.max(...points.map(r=>Math.max(r[1],model(r))))/25));
+    range.max=points.length-1; range.disabled=edgeJump.disabled=false;
     set(0);
   }).catch(()=>{
     by('delta').textContent = 'Could not load the measured curve. Reload, or open the SPARC source above.';

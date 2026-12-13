@@ -6,7 +6,7 @@
   <meta name="description" content="Follow a real galaxy’s rotation curve from the center to the edge. An interactive exhibit based on SPARC observations.">
   <title>Too fast at the edge | Universe Lab</title>
   <link rel="icon" type="image/svg+xml" href="mark.svg">
-  <link rel="stylesheet" href="exhibit.css?v=1">
+  <link rel="stylesheet" href="exhibit.css?v=2">
 </head>
 <body>
   <a class="skip" href="#experiment">Skip to the exhibit</a>
@@ -27,23 +27,29 @@
           <canvas id="disk" width="640" height="640" aria-hidden="true"></canvas>
           <canvas id="probe" width="640" height="640" aria-hidden="true"></canvas>
           <span class="plate-name" aria-hidden="true">FIELD VIEW <span>3198</span></span>
-          <span class="radius-tag"><output id="floatingRadius">—</output> kpc</span>
+          <span class="radius-tag"><output id="floatingRadius" aria-live="off">—</output> kpc</span>
+          <span class="edge-label" aria-hidden="true">OUTERMOST<br>MEASUREMENT</span>
         </div>
         <figcaption><span>Galaxy schematic, not a photograph</span><span><a href="https://astroweb.cwru.edu/SPARC/">SPARC</a> measurements</span></figcaption>
-        <label class="radius-input" for="radius">
-          <span>Distance from center</span>
-          <input id="radius" type="range" min="0" max="1" value="0" disabled>
-          <output id="radiusValue" for="radius">— kpc</output>
-        </label>
       </figure>
 
       <section class="readout" aria-label="Speed comparison">
-        <dl class="numbers">
-          <div class="measured"><dt><span aria-hidden="true"></span> Measured</dt><dd><output id="observed">—</output><small> km/s</small></dd></div>
-          <div class="modeled"><dt><span aria-hidden="true"></span> Visible-matter model</dt><dd><output id="modeled">—</output><small> km/s</small></dd></div>
+        <dl class="numbers" aria-describedby="barScale">
+          <div class="measured"><dt><span aria-hidden="true"></span> Measured</dt><dd><output id="observed" aria-live="off">—</output><small> km/s</small></dd></div>
+          <div class="modeled"><dt><span aria-hidden="true"></span> Visible-matter model</dt><dd><output id="modeled" aria-live="off">—</output><small> km/s</small></dd></div>
         </dl>
+        <div class="speed-bars" aria-hidden="true"><span><i id="measuredBar"></i></span><span><i id="modeledBar"></i></span></div>
+        <p id="barScale" class="bar-scale" hidden>Both bars use the same speed scale.</p>
         <p class="delta" id="delta">Loading the measured rotation curve…</p>
-        <p id="edgeNote" class="edge-note" hidden>At the last measured point, the galaxy is rotating more than twice as fast as this model predicts. One galaxy alone doesn’t tell us what causes the gap.</p>
+        <div class="radius-controls">
+          <label class="radius-input" for="radius">
+            <span>Distance from center</span>
+            <input id="radius" type="range" min="0" max="1" value="0" disabled>
+            <output id="radiusValue" for="radius" aria-live="off">— kpc</output>
+          </label>
+          <button type="button" id="edgeJump" disabled>Jump to outermost point <span aria-hidden="true">→</span></button>
+        </div>
+        <p id="edgeNote" class="edge-note" hidden><strong id="edgeFactor"></strong>At the outermost measured point, the measured speed is more than twice this model’s prediction. That tells us the model falls short here, not what caused the gap.</p>
         <div class="more">
           <a id="openData" href="atlas.html?galaxy=NGC3198">Open the data <span aria-hidden="true">→</span></a>
           <a href="research.html">What the model assumes</a>
@@ -62,6 +68,6 @@
   <footer>An educational project by Azhar Zulkharnay, built with AI assistance. Not affiliated with CERN.</footer>
   <dialog id="tour" aria-labelledby="tourTitle"><button id="tourClose" class="tour-close" aria-label="Close tour">×</button><div class="tour-progress" id="tourProgress"></div><h2 id="tourTitle"></h2><p id="tourText"></p><div class="tour-actions"><button id="tourBack">Back</button><a id="tourVisit" class="cta" href="galaxies.html">Explore</a><button id="tourNext">Next →</button></div><button id="tourSkip" class="tour-skip">Skip tour</button></dialog>
   <script src="tour.js?v=2" defer></script>
-  <script src="exhibit.js?v=1" defer></script>
+  <script src="exhibit.js?v=2" defer></script>
 </body>
 </html>

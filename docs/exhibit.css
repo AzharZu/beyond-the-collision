@@ -86,3 +86,23 @@ dialog button{color:var(--white);background:transparent;border:1px solid var(--l
  .more{margin-top:11px}
  .side-paths{margin-top:20px}
 }
+.edge-label{position:absolute;z-index:1;right:0;top:calc(49% + 12px);color:#a99ab0;font:400 .56rem/1.05 var(--mono);letter-spacing:.07em;text-align:right;pointer-events:none}
+.visual.reached-edge .edge-label,.visual.reached-edge .radius-tag{color:var(--rose)}
+.visual.reached-edge .radius-tag{border-color:var(--rose)}
+.numbers{border-bottom:0;padding-bottom:5px}
+.speed-bars{display:grid;gap:4px;padding:0 0 8px;border-bottom:1px solid var(--line)}
+.speed-bars span{height:4px;background:#312b36;display:block}
+.speed-bars i{display:block;height:100%;width:0;background:var(--ice)}
+.speed-bars span+span i{background:var(--rose)}
+.radius-controls{margin-top:12px}
+.radius-controls .radius-input{width:100%;margin:0;padding:0;border:0}
+#edgeJump{border:0;background:transparent;color:var(--violet);text-decoration:underline;text-underline-offset:.25em;padding:3px 0;min-height:31px;cursor:pointer;font-size:.78rem}
+#edgeJump:disabled{color:var(--dim);cursor:default}
+.edge-note{margin-top:10px;border-left:2px solid var(--rose);padding:5px 0 5px 11px}
+.edge-note strong{color:var(--rose);display:block;margin-bottom:4px;font:600 clamp(16px,2.2vw,23px)/1.17 var(--mono);letter-spacing:-.045em}
+@media(max-width:840px){
+ .lens{height:clamp(211px,67vw,329px)}
+ .edge-label{font-size:.49rem;right:2px}
+ .visual figcaption{font-size:.59rem}
+ .readout{margin-top:8px}
+}
