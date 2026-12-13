@@ -1,0 +1,46 @@
+name: Publish SPARC catalog
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/atlas-data.yml'
+permissions:
+  contents: write
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install numpy==2.2.6
+      - run: curl --fail --location --retry 3 --max-time 120 'https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1' -o /tmp/Rotmod_LTG.zip
+      - name: Export observations
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from zipfile import ZipFile
+          import numpy as np
+          data={}
+          with ZipFile('/tmp/Rotmod_LTG.zip') as z:
+              for name in sorted(z.namelist()):
+                  if not name.endswith('_rotmod.dat') or '__MACOSX' in name: continue
+                  with z.open(name) as f: a=np.loadtxt(f,comments='#',ndmin=2)
+                  a=a[np.isfinite(a[:,:6]).all(axis=1)&(a[:,0]>0)&(a[:,1]>=0)&(a[:,2]>0)]
+                  if len(a)<6: continue
+                  data[Path(name).name.replace('_rotmod.dat','')]=a[np.argsort(a[:,0]),:6].tolist()
+          assert len(data)==165, f'Unexpected catalog count: {len(data)}'
+          Path('docs/sparc-data.json').write_text(json.dumps(data,separators=(',',':')))
+          PY
+      - name: Publish catalog
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/sparc-data.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish SPARC observational catalog'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
